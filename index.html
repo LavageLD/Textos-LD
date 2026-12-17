@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .them{background:var(--them);align-self:flex-start;border-bottom-left-radius:6px}
 .us{background:var(--us);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
 .wait{opacity:.55}
-.b img{display:block;max-width:220px;border-radius:12px;margin:4px 0}
+.b img,.b video{display:block;max-width:min(240px,100%);border-radius:12px;margin:4px 0;background:#0002}.b a{color:inherit}
 .meta{font-size:12px;color:var(--mute);align-self:flex-end;margin:0 4px 8px}
 .meta.l{align-self:flex-start}
 #undo{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:9px 12px;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:600}
@@ -180,7 +180,7 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  $('card').innerHTML=`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>${c.email?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:''}${!c.name&&!c.email?'<span>Pas trouvé dans Jobber</span>':''}${c.optOut?'<span style="color:var(--late)">A répondu STOP : on peut plus lui écrire</span>':''}`;
  const th=$('thread'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80;let h='',dd='';
  MSGS.forEach(m=>{const d=new Date(m.t),k=ymd(d);if(k!==dd){dd=k;h+=`<div class=day>${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</div>`}
-  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).filter(u=>/^https:\/\//.test(u)).map(u=>`<a href="${esc(u)}" target=_blank rel=noopener><img src="${esc(u)}" alt="Photo du client" loading=lazy></a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
+  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).map(x=>typeof x==='string'?{url:x,type:''}:x).filter(x=>/^https:\/\//.test(x.url||'')).map(x=>/^video/.test(x.type)?`<video src="${esc(x.url)}" controls playsinline preload=metadata></video>`:/^(image|)$/.test(x.type.split('/')[0])?`<a href="${esc(x.url)}" target=_blank rel=noopener><img src="${esc(x.url)}" alt="Photo du client" loading=lazy></a>`:`<a href="${esc(x.url)}" target=_blank rel=noopener>📎 Fichier joint</a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
  if(q&&q.id===c.id)h+=`<div class="b us wait">${esc(q.text)}</div><div class=meta>Envoi…</div>`;
  if(!MSGS.length&&!(q&&q.id===c.id))h='<p class=empty>Écris le premier message en bas.</p>';
  th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
@@ -195,7 +195,7 @@ function go(id){cur=id;if(msgFor!==id){if(msgSub)msgSub();msgSub=null;msgFor=nul
 /* ---- envoi avec 5 s pour annuler ---- */
 async function fn(n,data){if(!FN){const m=await import(base+'functions.js');FN={m,f:m.getFunctions(FB.app,'northamerica-northeast1')}}return (await FN.m.httpsCallable(FN.f,n)(data)).data}
 function queue(text){const c=curConv();if(!c)return;if(c.optOut){toast('Ce client a répondu STOP');return}
- if(q)flush();q={id:c.id,to:c.phone,text,timer:setTimeout(flush,5000)};renderConv()}
+ if(q)flush();q={id:c.id,to:c.phone,text,timer:setTimeout(flush,2500)};renderConv()}
 async function flush(){const x=q;if(!x)return;clearTimeout(x.timer);q=null;
  try{await fn('smsSend',{to:x.to,text:x.text})}catch(e){console.error(e);toast('Pas envoyé : '+(e.message||'erreur'));if(cur===x.id&&!$('msg').value){$('msg').value=x.text;$('msg').oninput()}}
  renderConv()}
