@@ -33,6 +33,11 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #side h1{font-size:24px;margin:0;flex:1;letter-spacing:-.02em}
 .hb{min-height:40px;min-width:40px;border-radius:12px;display:grid;place-items:center;font-weight:700}
 #me{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--band);font-weight:700}
+#tabs{display:flex;gap:4px;margin:10px 12px 0;background:var(--line);padding:3px;border-radius:12px}
+#tabs button{flex:1;min-height:38px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px}
+#tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0003}
+#tabs b{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--us);color:#fff;font-size:12px;display:grid;place-items:center}
+.subj{font-weight:600;font-size:13px;opacity:.75;margin-bottom:3px}
 #pushB{margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:var(--chip);border:1px solid var(--chipb);font-size:14px;display:flex;gap:10px;align-items:center}
 #pushB button{margin-left:auto;color:var(--link);font-weight:700;min-height:36px}
 #new{margin:10px 12px;min-height:44px;border:1.5px dashed var(--line);border-radius:12px;font-weight:600;color:var(--mute)}
@@ -51,6 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 <div id="app" hidden>
 <aside id="side">
   <header><h1>Textos</h1><button class="hb" id="me" aria-label="Réglages"></button></header>
+  <div id="tabs" role="tablist" aria-label="Type de messages"><button data-t="sms" role="tab">Textos</button><button data-t="mail" role="tab">Courriels</button></div>
   <div id="pushB" hidden><span>Active les notifs pour savoir quand un client écrit.</span><button id="pushOn">Activer</button></div>
   <button id="new">+ Nouveau texto</button>
   <nav id="list" aria-label="Conversations"></nav>
@@ -154,7 +160,10 @@ let FB,ME=null,MEU={},CONVS=[],cur=null,MSGS=[],msgSub=null,msgFor=null,q=null,F
 const name=c=>c.name||telF(c.phone);
 const ini=c=>c.name?c.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase():'#';
 const unread=c=>!!(c.last&&c.last.f==='them'&&((c.seen||{})[ME]||0)<c.last.t);
-const curConv=()=>CONVS.find(c=>c.id===cur)||(cur?{id:cur,phone:'+'+cur,name:'',sugg:[],last:null}:null);
+const isMail=c=>!!c&&(c.ch==='mail'||/^m/.test(c.id||''));
+let MODE=ls('tld-mode')==='mail'?'mail':'sms';
+const curConv=()=>CONVS.find(c=>c.id===cur)||(cur?(/^m/.test(cur)?{id:cur,ch:'mail',email:'',name:'',sugg:[],last:null}:{id:cur,phone:'+'+cur,name:'',sugg:[],last:null}):null);
+const MMEDIA='https://northamerica-northeast1-agenda-ld-bfbd3.cloudfunctions.net/mailMedia';
 
 /* ---- connexion ---- */
 function showLogin(err='',em=''){$('app').hidden=true;const L=$('login');L.hidden=false;
@@ -169,10 +178,12 @@ function noAccess(){$('app').hidden=true;const L=$('login');L.hidden=false;
  L.innerHTML=`<form><h1>Textos LD</h1><p>Ton compte a pas accès aux textos clients. Demande à Danick ou Louka.</p><button type=button class=pri id=lo>Me déconnecter</button></form>`;$('lo').onclick=()=>FB.au.signOut(FB.auth)}
 
 /* ---- liste et conversation ---- */
-function renderList(){const now=Date.now();
- $('list').innerHTML=CONVS.length?CONVS.map(c=>{const l=c.last||{},w=c.waitingSince?now-c.waitingSince:0;
+function renderList(){const now=Date.now(),L=CONVS.filter(c=>isMail(c)===(MODE==='mail'));
+ [...$('tabs').children].forEach(b=>{const t=b.dataset.t,n=CONVS.filter(c=>isMail(c)===(t==='mail')&&unread(c)).length;b.setAttribute('aria-pressed',t===MODE);b.innerHTML=(t==='mail'?'Courriels':'Textos')+(n?`<b>${n}</b>`:'')});
+ $('new').hidden=MODE==='mail';
+ $('list').innerHTML=L.length?L.map(c=>{const l=c.last||{},w=c.waitingSince?now-c.waitingSince:0;
   return `<button class=row data-id="${esc(c.id)}" aria-current="${c.id===cur}"><div class=av>${esc(ini(c))}</div><div class=rm><div class=rt><span class=rn>${esc(name(c))}</span><span class=rtime>${l.t?when(l.t):''}</span></div><div class=rp>${l.f==='us'?esc(l.byName||'Nous')+' : ':''}${esc(l.x||'')}</div>${w>=4*36e5?`<span class=late>Pas répondu depuis ${Math.floor(w/36e5)} h</span>`:''}</div>${unread(c)?'<span class=dot aria-label="Non lu"></span>':''}</button>`}).join('')
-  :'<p class=empty>Aucun texto encore.<br>Les messages envoyés au 438-701-1416 arrivent ici.</p>';
+  :MODE==='mail'?'<p class=empty>Aucun courriel encore.<br>Les courriels de la boîte Principale de Gmail arrivent ici.<br><small>Gmail pas connecté ? Va dans ton profil (rond en haut).</small></p>':'<p class=empty>Aucun texto encore.<br>Les messages envoyés au 438-701-1416 arrivent ici.</p>';
  const n=CONVS.filter(unread).length;document.title=n?`(${n}) Textos LD`:'Textos LD';
  try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
 function listenMsgs(){if(!cur||msgFor===cur)return;if(msgSub)msgSub();const id=cur;msgFor=id;MSGS=[];const {fs}=FB;
@@ -182,12 +193,16 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  listenMsgs();
  $('tav').textContent=ini(c);$('tn').textContent=name(c);$('ok').hidden=!c.waitingSince;
  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.addr||'');
- $('card').innerHTML=`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>${c.email?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:''}${!c.name&&!c.email?'<span>Pas trouvé dans Jobber</span>':''}${c.optOut?'<span style="color:var(--late)">A répondu STOP : on peut plus lui écrire</span>':''}`;
- const th=$('thread'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80;let h='',dd='';
+ const ml=isMail(c);$('back').textContent=ml?'‹ Courriels':'‹ Textos';$('msg').placeholder=ml?'Écris ton courriel…':'Message texte';
+ $('card').innerHTML=ml?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>${c.phone?`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:'<span>Pas trouvé dans Jobber</span>'}${c.gthread?`<a href="https://mail.google.com/mail/?authuser=${encodeURIComponent(c.box||'')}#all/${esc(c.gthread)}" target=_blank rel=noopener>Ouvrir dans Gmail ›</a>`:''}`
+ :`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>${c.email?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:''}${!c.name&&!c.email?'<span>Pas trouvé dans Jobber</span>':''}${c.optOut?'<span style="color:var(--late)">A répondu STOP : on peut plus lui écrire</span>':''}`;
+ const th=$('thread'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80;let h='',dd='',ls2='';
  MSGS.forEach(m=>{const d=new Date(m.t),k=ymd(d);if(k!==dd){dd=k;h+=`<div class=day>${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</div>`}
-  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).map((x,i)=>({...(typeof x==='string'?{type:''}:x),url:mediaUrl(c.id,m.sid||m.id,i)})).map(x=>/^video/.test(x.type)?`<video src="${esc(x.url)}" controls playsinline preload=metadata></video>`:/^(image|)$/.test(x.type.split('/')[0])?`<a href="${esc(x.url)}" target=_blank rel=noopener><img src="${esc(x.url)}" alt="Photo du client" loading=lazy></a>`:`<a href="${esc(x.url)}" target=_blank rel=noopener>📎 Fichier joint</a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
+  const sj=ml&&m.subj&&m.subj.replace(/^(re|tr|fw|fwd)\s*:\s*/i,'')!==ls2?m.subj:'';if(ml&&m.subj)ls2=m.subj.replace(/^(re|tr|fw|fwd)\s*:\s*/i,'');
+  h+=`<div class="b ${m.f==='us'?'us':'them'}">${sj?`<div class=subj>${esc(sj)}</div>`:''}${(m.media||[]).map((x,i)=>({...(typeof x==='string'?{type:''}:x),url:(ml?MMEDIA+'?'+new URLSearchParams({c:c.id,m:m.sid||m.id,i,t:TOK}):mediaUrl(c.id,m.sid||m.id,i))})).map(x=>/^video/.test(x.type)?`<video src="${esc(x.url)}" controls playsinline preload=metadata></video>`:/^(image|)$/.test(x.type.split('/')[0])?`<a href="${esc(x.url)}" target=_blank rel=noopener><img src="${esc(x.url)}" alt="Photo du client" loading=lazy></a>`:`<a href="${esc(x.url)}" target=_blank rel=noopener style="display:block;margin:2px 0 6px">📎 ${esc(x.name||'Fichier joint')}</a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
  if(q&&q.id===c.id)h+=`<div class="b us wait">${esc(q.text)}</div><div class=meta>Envoi…</div>`;
  if(!MSGS.length&&!(q&&q.id===c.id))h='<p class=empty>Écris le premier message en bas.</p>';
+ if(ml&&MSGS.length)h+='<p class=meta style="align-self:center">Ta réponse part de la boîte Gmail de Lavage LD, avec la signature « L’équipe Lavage LD ».</p>';
  th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
  $('undo').hidden=!(q&&q.id===c.id);
  const waiting=c.last&&c.last.f==='them'&&!c.optOut,sg=waiting?(c.sugg||[]):[];
@@ -195,7 +210,7 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  seen(c)}
 function render(){renderList();renderConv()}
 function seen(c){if(!c||!unread(c)||document.hidden)return;FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{['seen.'+ME]:Date.now()}).catch(console.error)}
-function go(id){cur=id;if(msgFor!==id){if(msgSub)msgSub();msgSub=null;msgFor=null;MSGS=[]}$('msg').value='';$('msg').oninput();render()}
+function go(id){if(id){const m=/^m/.test(id)?'mail':'sms';if(m!==MODE){MODE=m;ls('tld-mode',m)}}cur=id;if(msgFor!==id){if(msgSub)msgSub();msgSub=null;msgFor=null;MSGS=[]}$('msg').value='';$('msg').oninput();render()}
 
 /* ---- photos et vidéos : via le serveur, avec le jeton de connexion ---- */
 let TOK='';const MEDIA='https://northamerica-northeast1-agenda-ld-bfbd3.cloudfunctions.net/smsMedia';
@@ -206,15 +221,16 @@ setInterval(refreshTok,20*60000);
 /* ---- envoi avec 5 s pour annuler ---- */
 async function fn(n,data){if(!FN){const m=await import(base+'functions.js');FN={m,f:m.getFunctions(FB.app,'northamerica-northeast1')}}return (await FN.m.httpsCallable(FN.f,n)(data)).data}
 function queue(text){const c=curConv();if(!c)return;if(c.optOut){toast('Ce client a répondu STOP');return}
- if(q)flush();q={id:c.id,to:c.phone,text,timer:setTimeout(flush,2500)};renderConv()}
+ if(q)flush();q={id:c.id,to:c.phone,mail:isMail(c),text,timer:setTimeout(flush,2500)};renderConv()}
 async function flush(){const x=q;if(!x)return;clearTimeout(x.timer);q=null;
- try{await fn('smsSend',{to:x.to,text:x.text})}catch(e){console.error(e);toast('Pas envoyé : '+(e.message||'erreur'));if(cur===x.id&&!$('msg').value){$('msg').value=x.text;$('msg').oninput()}}
+ try{await (x.mail?fn('mailSend',{id:x.id,text:x.text}):fn('smsSend',{to:x.to,text:x.text}))}catch(e){console.error(e);toast('Pas envoyé : '+(e.message||'erreur'));if(cur===x.id&&!$('msg').value){$('msg').value=x.text;$('msg').oninput()}}
  renderConv()}
 $('undoB').onclick=()=>{if(!q)return;clearTimeout(q.timer);if(!$('msg').value){$('msg').value=q.text;$('msg').oninput()}q=null;renderConv()};
 const msg=$('msg');
 msg.oninput=()=>{$('send').disabled=!msg.value.trim();$('main').classList.toggle('typing',!!msg.value.trim());msg.style.height='';if(msg.value&&msg.scrollHeight)msg.style.height=Math.min(msg.scrollHeight+2,140)+'px'};
 msg.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('bar').requestSubmit()}};
 $('bar').onsubmit=e=>{e.preventDefault();const v=msg.value.trim();if(!v)return;msg.value='';msg.oninput();queue(v)};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===MODE)return;MODE=b.dataset.t;ls('tld-mode',MODE);if(cur&&/^m/.test(cur)!==(MODE==='mail'))go(null);else renderList()};
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b)go(b.dataset.id)};
 $('back').onclick=()=>go(null);
 $('sugg').onclick=async e=>{const b=e.target.closest('[data-i]');if(b){const c=curConv(),x=(c.sugg||[])[+b.dataset.i];if(x)queue(x);return}
@@ -248,12 +264,15 @@ $('book').onclick=()=>{const c=curConv();if(!c)return;const d=new Date();d.setDa
   catch(x){$('bErr').textContent='Pas planifié : '+(x.message||'erreur');go.disabled=false;go.textContent='Planifier'}}};
 
 $('me').onclick=()=>{const on=(MEU.prefs||{}).sms!==false;
- panel.innerHTML=`<h2>${esc(MEU.name||'Mon compte')}</h2><label class=tg><span>Notifs des nouveaux textos et rappels<br><small class=hint>Sur tous mes appareils</small></span><input type=checkbox id=pS ${on?'checked':''}></label>
+ panel.innerHTML=`<h2>${esc(MEU.name||'Mon compte')}</h2><label class=tg><span>Notifs des nouveaux textos, courriels et rappels<br><small class=hint>Sur tous mes appareils</small></span><input type=checkbox id=pS ${on?'checked':''}></label>
  <p class=hint>Notifs sur cet appareil : ${canPush()?(Notification.permission==='granted'?'activées ✓':Notification.permission==='denied'?'bloquées dans les réglages du cell':'pas activées'):'ouvre l’app depuis ton écran d’accueil pour les activer'}</p>
  <div class=row2>${canPush()&&Notification.permission==='default'?'<button class=go id=pA>Activer les notifs</button>':''}<button id=lo>Me déconnecter</button></div>
+ <p class=hint id=mSt>Courriels Gmail : vérification…</p><div class=row2><button id=mC hidden>Connecter Gmail</button></div>
  <p class=hint id=gSt>Google Calendar : vérification…</p><div class=row2><button id=gC hidden>Connecter Google Calendar</button></div><div class=row2><button data-close>Fermer</button></div>`;
  fn('gcalStart',{}).then(r=>{const st=$('gSt'),b=$('gC');if(!st)return;st.textContent='Google Calendar : '+(r.connected?'connecté ✓':r.ready?'pas connecté':'pas encore configuré');
   if(r.ready){b.hidden=false;b.textContent=r.connected?'Reconnecter Google Calendar':'Connecter Google Calendar';b.onclick=()=>{location.href=r.url}}}).catch(()=>{const st=$('gSt');if(st)st.textContent='Google Calendar : statut indisponible'});
+ fn('gmailStart',{}).then(r=>{const st=$('mSt'),b=$('mC');if(!st)return;st.textContent='Courriels Gmail : '+(r.connected?'connecté ✓'+(r.box?' ('+r.box+')':''):r.ready?'pas connecté':'pas encore configuré')+(r.connected&&r.err?' — '+r.err:'');
+  if(r.ready){b.hidden=false;b.textContent=r.connected?'Reconnecter Gmail':'Connecter Gmail';b.onclick=()=>{location.href=r.url}}}).catch(()=>{const st=$('mSt');if(st)st.textContent='Courriels Gmail : statut indisponible'});
  sheet.hidden=false;
  $('pS').onchange=e=>FB.fs.updateDoc(FB.fs.doc(FB.db,'users',ME),{'prefs.sms':e.target.checked}).catch(()=>toast('Pas sauvegardé'));
  $('lo').onclick=()=>{sheet.hidden=true;FB.au.signOut(FB.auth)};const pa=$('pA');if(pa)pa.onclick=()=>{sheet.hidden=true;enablePush()}};
@@ -270,7 +289,9 @@ function pushUI(){$('pushB').hidden=!(canPush()&&Notification.permission==='defa
 $('pushOn').onclick=enablePush;
 
 /* ---- lien d'une notif : #c-15145551234 ---- */
-function fromHash(){if(location.hash==='#gcal-ok'){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('Google Calendar connecté ✓'),800);return}const m=location.hash.match(/^#c-(\d{11})$/);if(m){history.replaceState(null,'',location.pathname);if(ME)go(m[1]);else window.__pending=m[1]}}
+function fromHash(){if(location.hash==='#gcal-ok'){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('Google Calendar connecté ✓'),800);return}
+ if(location.hash==='#gmail-ok'){history.replaceState(null,'',location.pathname);MODE='mail';ls('tld-mode','mail');setTimeout(()=>toast('Gmail connecté ✓ Les nouveaux courriels vont arriver ici'),800);return}
+ const m=location.hash.match(/^#c-(\d{11}|m[0-9a-f]{20})$/);if(m){history.replaceState(null,'',location.pathname);if(ME)go(m[1]);else window.__pending=m[1]}}
 addEventListener('hashchange',fromHash);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB&&ME){const c=curConv();if(c)seen(c)}});
 setInterval(()=>{if(ME&&!document.hidden)renderList()},60000);
