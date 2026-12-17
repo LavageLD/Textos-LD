@@ -77,11 +77,13 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 .meta.l{align-self:flex-start}
 #undo{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:9px 12px;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:600}
 #undo button{margin-left:auto;color:#7fb8ff;font-weight:700;min-height:32px}
-#sugg{padding:8px 12px 0;display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}
-#sugg p{margin:0 4px;font-size:12px;color:var(--mute);display:flex;align-items:center}
+#sugg{padding:6px 0 0;border-top:1px solid var(--line)}
+#sugg p{margin:0 16px 4px;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px}
 #sugg p button{margin-left:auto;color:var(--link);font-weight:600;min-height:32px}
-.sg{text-align:left;background:var(--chip);border:1px solid var(--chipb);border-radius:14px;padding:9px 12px;font-size:14px;min-height:44px}
-.sg b{color:var(--us);margin-right:6px}
+.sgr{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 12px 4px;scrollbar-width:none}
+.sgr::-webkit-scrollbar{display:none}
+.sg{flex:0 0 min(78%,340px);scroll-snap-align:start;text-align:left;background:var(--chip);border:1px solid var(--chipb);border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35;height:78px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.sg:active{background:var(--chipb)}
 #bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
 #msg{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:10px 14px;font:16px/1.35 Inter,system-ui,sans-serif;max-height:140px}
 #send{width:44px;height:44px;border-radius:50%;background:var(--us);color:#fff;font-size:20px;flex:none}
@@ -92,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
  #app:not(.open) #main{display:none}
  #back{display:block}
  #card{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#card a,#card span{flex:none}
- #sugg{max-height:30vh}.sg{font-size:13.5px;padding:7px 11px}
+ 
 }
 </style>
 <main id="main">
@@ -186,7 +188,7 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
  $('undo').hidden=!(q&&q.id===c.id);
  const waiting=c.last&&c.last.f==='them'&&!c.optOut,sg=waiting?(c.sugg||[]):[];
- $('sugg').innerHTML=waiting?`<p>${sg.length?'Réponses suggérées : touche pour envoyer':c.suggErr?'Suggestions pas dispo : '+esc(c.suggErr):'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+sg.map((x,i)=>`<button class=sg data-i="${i}"><b>${i+1}</b>${esc(x)}</button>`).join(''):'';
+ $('sugg').innerHTML=waiting?`<p>${sg.length?'Touche pour envoyer · glisse →':c.suggErr?'Suggestions pas dispo : '+esc(c.suggErr):'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+(sg.length?`<div class=sgr>${sg.map((x,i)=>`<button class=sg data-i="${i}" aria-label="Envoyer : ${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''):'';
  seen(c)}
 function render(){renderList();renderConv()}
 function seen(c){if(!c||!unread(c)||document.hidden)return;FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{['seen.'+ME]:Date.now()}).catch(console.error)}
