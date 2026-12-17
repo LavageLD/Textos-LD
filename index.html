@@ -81,9 +81,9 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 #sugg{padding:6px 0 0;border-top:1px solid var(--line)}
 #sugg p{margin:0 16px 4px;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px}
 #sugg p button{margin-left:auto;color:var(--link);font-weight:600;min-height:32px}
-.sgr{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 12px 4px;scrollbar-width:none}
-.sgr::-webkit-scrollbar{display:none}
-.sg{flex:0 0 min(78%,340px);scroll-snap-align:start;text-align:left;background:var(--chip);border:1px solid var(--chipb);border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35;height:78px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.sgr{display:flex;flex-direction:column;gap:6px;padding:2px 12px 2px;max-height:38dvh;overflow-y:auto;overscroll-behavior:contain}
+.sg{flex:none;width:100%;text-align:left;background:var(--chip);border:1px solid var(--chipb);border-radius:16px;padding:9px 14px;font-size:14px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+#main.typing #sugg{display:none}
 .sg:active{background:var(--chipb)}
 #bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
 #msg{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:10px 14px;font:16px/1.35 Inter,system-ui,sans-serif;max-height:140px}
@@ -191,7 +191,7 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
  $('undo').hidden=!(q&&q.id===c.id);
  const waiting=c.last&&c.last.f==='them'&&!c.optOut,sg=waiting?(c.sugg||[]):[];
- $('sugg').innerHTML=waiting?`<p>${sg.length?'Touche pour envoyer · glisse →':c.suggErr?'Suggestions pas dispo : '+esc(c.suggErr):'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+(sg.length?`<div class=sgr>${sg.map((x,i)=>`<button class=sg data-i="${i}" aria-label="Envoyer : ${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''):'';
+ $('sugg').innerHTML=waiting?`<p>${sg.length?'Touche une réponse pour l’envoyer':c.suggErr?'Suggestions pas dispo : '+esc(c.suggErr):'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+(sg.length?`<div class=sgr>${sg.map((x,i)=>`<button class=sg data-i="${i}" aria-label="Envoyer : ${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''):'';
  seen(c)}
 function render(){renderList();renderConv()}
 function seen(c){if(!c||!unread(c)||document.hidden)return;FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{['seen.'+ME]:Date.now()}).catch(console.error)}
@@ -212,7 +212,7 @@ async function flush(){const x=q;if(!x)return;clearTimeout(x.timer);q=null;
  renderConv()}
 $('undoB').onclick=()=>{if(!q)return;clearTimeout(q.timer);if(!$('msg').value){$('msg').value=q.text;$('msg').oninput()}q=null;renderConv()};
 const msg=$('msg');
-msg.oninput=()=>{$('send').disabled=!msg.value.trim();msg.style.height='';if(msg.value&&msg.scrollHeight)msg.style.height=Math.min(msg.scrollHeight+2,140)+'px'};
+msg.oninput=()=>{$('send').disabled=!msg.value.trim();$('main').classList.toggle('typing',!!msg.value.trim());msg.style.height='';if(msg.value&&msg.scrollHeight)msg.style.height=Math.min(msg.scrollHeight+2,140)+'px'};
 msg.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('bar').requestSubmit()}};
 $('bar').onsubmit=e=>{e.preventDefault();const v=msg.value.trim();if(!v)return;msg.value='';msg.oninput();queue(v)};
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b)go(b.dataset.id)};
