@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Textos LD</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Textos LD">
+<meta name="theme-color" content="#0a2540">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Messagerie clients de Lavage LD — comme iMessage, partagée entre Danick et Louka */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0d);--side:light-dark(#f4f5f7,#151518);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6f76,#9a9ca3);--line:light-dark(#e3e5e8,#26272b);--them:light-dark(#e9e9eb,#26262a);--us:#0a7cff;--band:#0a2540;--late:#ff5c5c;--chip:light-dark(#eef5ff,#13233a);--chipb:light-dark(#cfe0ff,#24406a);--link:light-dark(#0a66d6,#6fb1ff)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;position:fixed;inset:0;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--us);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;min-height:0}
+#side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+#side header{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px 16px;display:flex;align-items:center;gap:8px}
+#side h1{font-size:24px;margin:0;flex:1;letter-spacing:-.02em}
+.hb{min-height:40px;min-width:40px;border-radius:12px;display:grid;place-items:center;font-weight:700}
+#me{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--band);font-weight:700}
+#pushB{margin:10px 12px 0;padding:10px 12px;border-radius:12px;background:var(--chip);border:1px solid var(--chipb);font-size:14px;display:flex;gap:10px;align-items:center}
+#pushB button{margin-left:auto;color:var(--link);font-weight:700;min-height:36px}
+#new{margin:10px 12px;min-height:44px;border:1.5px dashed var(--line);border-radius:12px;font-weight:600;color:var(--mute)}
+#list{overflow-y:auto;flex:1;padding-bottom:env(safe-area-inset-bottom)}
+.row{display:flex;gap:12px;width:100%;text-align:left;border-top:1px solid var(--line);padding:12px 16px;min-height:72px;align-items:center}
+.row[aria-current=true]{background:light-dark(#e2ecff,#1a2740)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font-weight:600}
+.rm{flex:1}.rt{display:flex;gap:6px;align-items:baseline}
+.rn{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtime{font-size:13px;color:var(--mute)}
+.rp{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--us);flex:none}
+.late{font-size:12px;color:#fff;background:var(--late);border-radius:6px;padding:1px 6px;margin-top:3px;display:inline-block;font-weight:600}
+.empty{margin:auto;color:var(--mute);text-align:center;padding:24px}
+</style>
+<div id="app" hidden>
+<aside id="side">
+  <header><h1>Textos</h1><button class="hb" id="me" aria-label="Réglages"></button></header>
+  <div id="pushB" hidden><span>Active les notifs pour savoir quand un client écrit.</span><button id="pushOn">Activer</button></div>
+  <button id="new">+ Nouveau texto</button>
+  <nav id="list" aria-label="Conversations"></nav>
+</aside>
+
+<style>
+#main{display:flex;flex-direction:column;overflow:hidden}
+#top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line)}
+#back{display:none;color:var(--us);font-size:17px;min-height:44px;padding-right:4px}
+#top .av{width:40px;height:40px}
+#tn{font-weight:600;font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ok{min-height:38px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);font-weight:600;font-size:14px}
+#card{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 16px;border-bottom:1px solid var(--line);font-size:14px;background:var(--side)}
+#card a{color:var(--link);text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
+#card span{color:var(--mute);display:inline-flex;align-items:center;min-height:32px}
+#thread{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:3px}
+.day{text-align:center;color:var(--mute);font-size:12px;margin:12px 0 6px}
+.b{max-width:min(80%,520px);padding:9px 14px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.them{background:var(--them);align-self:flex-start;border-bottom-left-radius:6px}
+.us{background:var(--us);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.wait{opacity:.55}
+.b img{display:block;max-width:220px;border-radius:12px;margin:4px 0}
+.meta{font-size:12px;color:var(--mute);align-self:flex-end;margin:0 4px 8px}
+.meta.l{align-self:flex-start}
+#undo{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:9px 12px;border-radius:12px;background:#111;color:#fff;font-size:14px;font-weight:600}
+#undo button{margin-left:auto;color:#7fb8ff;font-weight:700;min-height:32px}
+#sugg{padding:8px 12px 0;display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow-y:auto}
+#sugg p{margin:0 4px;font-size:12px;color:var(--mute);display:flex;align-items:center}
+#sugg p button{margin-left:auto;color:var(--link);font-weight:600;min-height:32px}
+.sg{text-align:left;background:var(--chip);border:1px solid var(--chipb);border-radius:14px;padding:9px 12px;font-size:14px;min-height:44px}
+.sg b{color:var(--us);margin-right:6px}
+#bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
+#msg{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:10px 14px;font:16px/1.35 Inter,system-ui,sans-serif;max-height:140px}
+#send{width:44px;height:44px;border-radius:50%;background:var(--us);color:#fff;font-size:20px;flex:none}
+#send:disabled{opacity:.35}
+@media(max-width:760px){
+ #app{grid-template-columns:1fr}
+ #app.open #side{display:none}
+ #app:not(.open) #main{display:none}
+ #back{display:block}
+ #card{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#card a,#card span{flex:none}
+ #sugg{max-height:30vh}.sg{font-size:13.5px;padding:7px 11px}
+}
+</style>
+<main id="main">
+  <div id="top"><button id="back" aria-label="Retour aux conversations">‹ Textos</button><div class="av" id="tav"></div><div id="tn"></div><button id="ok" hidden>Réglé ✓</button></div>
+  <div id="card"></div>
+  <div id="thread" aria-live="polite"></div>
+  <div id="undo" hidden><span>Envoi dans quelques secondes</span><button id="undoB">Annuler</button></div>
+  <div id="sugg"></div>
+  <form id="bar"><textarea id="msg" rows="1" placeholder="Message texte"></textarea><button id="send" aria-label="Envoyer" disabled>↑</button></form>
+</main>
+</div>
+
+<style>
+#login{flex:1;background:var(--band);color:#fff;display:grid;place-items:center;padding:24px}
+#login form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+#login h1{font-size:40px;margin:0;letter-spacing:-.03em}
+#login p{margin:0 0 8px;color:#c9d6e3}
+.in{width:100%;min-height:52px;border:1px solid #ffffff30;border-radius:12px;padding:10px 14px;background:#ffffff14;color:#fff;font-size:16px}
+.in::placeholder{color:#c9d6e3}
+.pri{min-height:52px;border-radius:12px;background:#fff;color:var(--band);font-weight:700;font-size:17px}
+.err{color:#ffb4b4;min-height:20px;font-size:14px}
+.lnk{color:#c9d6e3;text-decoration:underline;min-height:40px}
+#sheet{position:fixed;inset:0;background:#0007;display:grid;place-items:end center;z-index:10}
+#panel{background:var(--bg);color:var(--ink);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+#panel h2{margin:0;font-size:22px}
+#panel .in2{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--side);color:var(--ink);font-size:16px}
+#panel .row2{display:flex;gap:10px}
+#panel .row2 button{flex:1;min-height:50px;border-radius:12px;font-weight:700;border:1px solid var(--line)}
+#panel .row2 .go{background:var(--us);color:#fff;border-color:var(--us)}
+.tg{display:flex;align-items:center;gap:12px;min-height:50px}.tg span{flex:1}.tg input{width:22px;height:22px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#111;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+</style>
+<div id="login" hidden></div>
+<div id="sheet" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script type="module">
+const FBV='13.4.0',CFG={apiKey:"AIzaSyDG4T5XCNj6UHz008k1Q49GQfDw3M99PWw",authDomain:"agenda-ld-bfbd3.firebaseapp.com",projectId:"agenda-ld-bfbd3",storageBucket:"agenda-ld-bfbd3.firebasestorage.app",messagingSenderId:"964867571638",appId:"1:964867571638:web:7886c195d271a328814b17"};
+const VAPID='BCL3qiu0czoBYzpuDl4lIwvTwN-3hpAF-ESmnCzED4_JhMm8LMIJkRCgvAiihAdUWHHU7d6eGUsK7mU9ctlbmSQ';
+const base='https://www.gstatic.com/firebasejs/'+FBV+'/firebase-';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const MON=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],DOW=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const telF=p=>{const d=String(p||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');return d.length===10?d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6):String(p||'')};
+const hm=t=>new Date(t).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'});
+const when=t=>{const d=new Date(t),n=new Date();if(ymd(d)===ymd(n))return hm(t);const y=new Date(n);y.setDate(y.getDate()-1);if(ymd(d)===ymd(y))return 'Hier';return d.toLocaleDateString('fr-CA',{day:'numeric',month:'short'})};
+let tt;const toast=m=>{const e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)};
+const AUTHERR={'auth/invalid-credential':'Courriel ou mot de passe pas bon.','auth/wrong-password':'Mot de passe pas bon.','auth/user-not-found':'Aucun compte avec ce courriel.','auth/invalid-email':'Courriel pas valide.','auth/network-request-failed':'Pas de connexion internet.','auth/too-many-requests':'Trop d’essais. Attends un peu.'};
+
+let FB,ME=null,MEU={},CONVS=[],cur=null,MSGS=[],msgSub=null,msgFor=null,q=null,FN=null,subs=[];
+const name=c=>c.name||telF(c.phone);
+const ini=c=>c.name?c.name.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase():'#';
+const unread=c=>!!(c.last&&c.last.f==='them'&&((c.seen||{})[ME]||0)<c.last.t);
+const curConv=()=>CONVS.find(c=>c.id===cur)||(cur?{id:cur,phone:'+'+cur,name:'',sugg:[],last:null}:null);
+
+/* ---- connexion ---- */
+function showLogin(err='',em=''){$('app').hidden=true;const L=$('login');L.hidden=false;
+ L.innerHTML=`<form id=lf><h1>Textos LD</h1><p>Même courriel et mot de passe que Agenda LD.</p>
+ <input class=in name=email type=email placeholder="Courriel" autocomplete=email required value="${esc(em)}">
+ <input class=in name=pass type=password placeholder="Mot de passe" autocomplete=current-password required>
+ <p class=err>${esc(err)}</p><button class=pri>Se connecter</button><button type=button class=lnk id=fg>Mot de passe oublié ?</button></form>`;
+ $('fg').onclick=async()=>{const e=document.querySelector('[name=email]').value.trim();if(!e)return showLogin('Écris ton courriel d’abord.');try{await FB.au.sendPasswordResetEmail(FB.auth,e);showLogin('Courriel envoyé pour changer ton mot de passe.',e)}catch(x){showLogin(AUTHERR[x.code]||'Erreur.',e)}};
+ $('lf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),em=String(fd.get('email')).trim().toLowerCase();
+  try{await FB.au.signInWithEmailAndPassword(FB.auth,em,fd.get('pass'))}catch(x){showLogin(AUTHERR[x.code]||'Connexion impossible.',em)}}}
+function noAccess(){$('app').hidden=true;const L=$('login');L.hidden=false;
+ L.innerHTML=`<form><h1>Textos LD</h1><p>Ton compte a pas accès aux textos clients. Demande à Danick ou Louka.</p><button type=button class=pri id=lo>Me déconnecter</button></form>`;$('lo').onclick=()=>FB.au.signOut(FB.auth)}
+
+/* ---- liste et conversation ---- */
+function renderList(){const now=Date.now();
+ $('list').innerHTML=CONVS.length?CONVS.map(c=>{const l=c.last||{},w=c.waitingSince?now-c.waitingSince:0;
+  return `<button class=row data-id="${esc(c.id)}" aria-current="${c.id===cur}"><div class=av>${esc(ini(c))}</div><div class=rm><div class=rt><span class=rn>${esc(name(c))}</span><span class=rtime>${l.t?when(l.t):''}</span></div><div class=rp>${l.f==='us'?esc(l.byName||'Nous')+' : ':''}${esc(l.x||'')}</div>${w>=4*36e5?`<span class=late>Pas répondu depuis ${Math.floor(w/36e5)} h</span>`:''}</div>${unread(c)?'<span class=dot aria-label="Non lu"></span>':''}</button>`}).join('')
+  :'<p class=empty>Aucun texto encore.<br>Les messages envoyés au 438-701-1416 arrivent ici.</p>';
+ const n=CONVS.filter(unread).length;document.title=n?`(${n}) Textos LD`:'Textos LD';
+ try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
+function listenMsgs(){if(!cur||msgFor===cur)return;if(msgSub)msgSub();const id=cur;msgFor=id;MSGS=[];const {fs}=FB;
+ msgSub=fs.onSnapshot(fs.query(fs.collection(FB.db,'convs',id,'msgs'),fs.orderBy('t','asc'),fs.limitToLast(300)),sn=>{if(msgFor!==id)return;MSGS=sn.docs.map(d=>d.data());renderConv()},e=>console.error(e))}
+function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
+ if(!c){$('tn').textContent='';$('tav').textContent='';$('card').innerHTML='';$('sugg').innerHTML='';$('ok').hidden=true;$('undo').hidden=true;$('thread').innerHTML='<p class=empty>Choisis une conversation</p>';return}
+ listenMsgs();
+ $('tav').textContent=ini(c);$('tn').textContent=name(c);$('ok').hidden=!c.waitingSince;
+ const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.addr||'');
+ $('card').innerHTML=`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>${c.email?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:''}${!c.name&&!c.email?'<span>Pas trouvé dans Jobber</span>':''}${c.optOut?'<span style="color:var(--late)">A répondu STOP : on peut plus lui écrire</span>':''}`;
+ const th=$('thread'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80;let h='',dd='';
+ MSGS.forEach(m=>{const d=new Date(m.t),k=ymd(d);if(k!==dd){dd=k;h+=`<div class=day>${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</div>`}
+  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).filter(u=>/^https:\/\//.test(u)).map(u=>`<a href="${esc(u)}" target=_blank rel=noopener><img src="${esc(u)}" alt="Photo du client" loading=lazy></a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
+ if(q&&q.id===c.id)h+=`<div class="b us wait">${esc(q.text)}</div><div class=meta>Envoi…</div>`;
+ if(!MSGS.length&&!(q&&q.id===c.id))h='<p class=empty>Écris le premier message en bas.</p>';
+ th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
+ $('undo').hidden=!(q&&q.id===c.id);
+ const waiting=c.last&&c.last.f==='them'&&!c.optOut,sg=waiting?(c.sugg||[]):[];
+ $('sugg').innerHTML=waiting?`<p>${sg.length?'Réponses suggérées : touche pour envoyer':'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+sg.map((x,i)=>`<button class=sg data-i="${i}"><b>${i+1}</b>${esc(x)}</button>`).join(''):'';
+ seen(c)}
+function render(){renderList();renderConv()}
+function seen(c){if(!c||!unread(c)||document.hidden)return;FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{['seen.'+ME]:Date.now()}).catch(console.error)}
+function go(id){cur=id;if(msgFor!==id){if(msgSub)msgSub();msgSub=null;msgFor=null;MSGS=[]}$('msg').value='';$('msg').oninput();render()}
+
+/* ---- envoi avec 5 s pour annuler ---- */
+async function fn(n,data){if(!FN){const m=await import(base+'functions.js');FN={m,f:m.getFunctions(FB.app,'northamerica-northeast1')}}return (await FN.m.httpsCallable(FN.f,n)(data)).data}
+function queue(text){const c=curConv();if(!c)return;if(c.optOut){toast('Ce client a répondu STOP');return}
+ if(q)flush();q={id:c.id,to:c.phone,text,timer:setTimeout(flush,5000)};renderConv()}
+async function flush(){const x=q;if(!x)return;clearTimeout(x.timer);q=null;
+ try{await fn('smsSend',{to:x.to,text:x.text})}catch(e){console.error(e);toast('Pas envoyé : '+(e.message||'erreur'));if(cur===x.id&&!$('msg').value){$('msg').value=x.text;$('msg').oninput()}}
+ renderConv()}
+$('undoB').onclick=()=>{if(!q)return;clearTimeout(q.timer);if(!$('msg').value){$('msg').value=q.text;$('msg').oninput()}q=null;renderConv()};
+const msg=$('msg');
+msg.oninput=()=>{$('send').disabled=!msg.value.trim();msg.style.height='';if(msg.value&&msg.scrollHeight)msg.style.height=Math.min(msg.scrollHeight+2,140)+'px'};
+msg.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('bar').requestSubmit()}};
+$('bar').onsubmit=e=>{e.preventDefault();const v=msg.value.trim();if(!v)return;msg.value='';msg.oninput();queue(v)};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b)go(b.dataset.id)};
+$('back').onclick=()=>go(null);
+$('sugg').onclick=async e=>{const b=e.target.closest('[data-i]');if(b){const c=curConv(),x=(c.sugg||[])[+b.dataset.i];if(x)queue(x);return}
+ if(e.target.closest('[data-re]')){const c=curConv();toast('Nouvelles suggestions…');try{await fn('smsSugg',{id:c.id})}catch(x){toast('Suggestions pas dispo')}}};
+$('ok').onclick=()=>{const c=curConv();if(c)FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{waitingSince:null,remindLevel:0}).then(()=>toast('Réglé ✓ — plus de rappels')).catch(()=>toast('Pas sauvegardé'))};
+
+/* ---- feuilles : nouveau texto, réglages ---- */
+const sheet=$('sheet'),panel=$('panel');
+sheet.onclick=e=>{if(e.target===sheet||e.target.closest('[data-close]'))sheet.hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')sheet.hidden=true});
+$('new').onclick=()=>{panel.innerHTML=`<h2>Nouveau texto</h2><form id=nf style="display:flex;flex-direction:column;gap:10px"><input class=in2 id=np type=tel inputmode=tel autocomplete=off placeholder="Numéro du client (514-555-1234)"><p class=hint id=ne></p><div class=row2><button type=button data-close>Annuler</button><button class=go>Ouvrir</button></div></form>`;
+ sheet.hidden=false;setTimeout(()=>$('np').focus(),50);
+ $('nf').onsubmit=e=>{e.preventDefault();let d=$('np').value.replace(/\D/g,'');if(d.length===10)d='1'+d;if(!/^1\d{10}$/.test(d)){$('ne').textContent='Entre un numéro à 10 chiffres.';return}sheet.hidden=true;go(d)}};
+$('me').onclick=()=>{const on=(MEU.prefs||{}).sms!==false;
+ panel.innerHTML=`<h2>${esc(MEU.name||'Mon compte')}</h2><label class=tg><span>Notifs des nouveaux textos et rappels<br><small class=hint>Sur tous mes appareils</small></span><input type=checkbox id=pS ${on?'checked':''}></label>
+ <p class=hint>Notifs sur cet appareil : ${canPush()?(Notification.permission==='granted'?'activées ✓':Notification.permission==='denied'?'bloquées dans les réglages du cell':'pas activées'):'ouvre l’app depuis ton écran d’accueil pour les activer'}</p>
+ <div class=row2>${canPush()&&Notification.permission==='default'?'<button class=go id=pA>Activer les notifs</button>':''}<button id=lo>Me déconnecter</button></div><div class=row2><button data-close>Fermer</button></div>`;
+ sheet.hidden=false;
+ $('pS').onchange=e=>FB.fs.updateDoc(FB.fs.doc(FB.db,'users',ME),{'prefs.sms':e.target.checked}).catch(()=>toast('Pas sauvegardé'));
+ $('lo').onclick=()=>{sheet.hidden=true;FB.au.signOut(FB.auth)};const pa=$('pA');if(pa)pa.onclick=()=>{sheet.hidden=true;enablePush()}};
+
+/* ---- notifs push ---- */
+const canPush=()=>!!(FB&&FB.messaging&&'Notification' in window);
+async function saveToken(){const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js',{scope:'./'});
+ const token=await FB.msg.getToken(FB.messaging,{vapidKey:VAPID,serviceWorkerRegistration:reg});
+ if(token)await FB.fs.setDoc(FB.fs.doc(FB.db,'users',ME,'smsTokens',token.slice(-60).replace(/[^A-Za-z0-9_-]/g,'_')),{token,at:Date.now(),ua:navigator.userAgent.slice(0,120)})}
+async function enablePush(){if(!canPush()){toast(navigator.standalone===false?'Ajoute l’app à ton écran d’accueil d’abord':'Les notifs marchent pas sur cet appareil');return}
+ const p=await Notification.requestPermission();if(p!=='granted'){toast('Notifs refusées. Active-les dans Réglages > Notifications > Textos LD');pushUI();return}
+ try{await saveToken();toast('Notifs activées ✓')}catch(e){console.error(e);toast('Erreur en activant les notifs')}pushUI()}
+function pushUI(){$('pushB').hidden=!(canPush()&&Notification.permission==='default'&&!ls('tld-push-later'))}
+$('pushOn').onclick=enablePush;
+
+/* ---- lien d'une notif : #c-15145551234 ---- */
+function fromHash(){const m=location.hash.match(/^#c-(\d{11})$/);if(m){history.replaceState(null,'',location.pathname);if(ME)go(m[1]);else window.__pending=m[1]}}
+addEventListener('hashchange',fromHash);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FB&&ME){const c=curConv();if(c)seen(c)}});
+setInterval(()=>{if(ME&&!document.hidden)renderList()},60000);
+
+/* ---- démarrage ---- */
+try{
+ const [ap,au,fs]=await Promise.all(['app','auth','firestore'].map(m=>import(base+m+'.js')));
+ const app=ap.initializeApp(CFG);
+ FB={app,au,fs,auth:au.getAuth(app),db:fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})};
+ try{const m=await import(base+'messaging.js');if('serviceWorker' in navigator&&await m.isSupported()){FB.msg=m;FB.messaging=m.getMessaging(app)}}catch(e){console.warn('Notifs indisponibles',e)}
+}catch(e){document.body.innerHTML='<p class=empty style="padding:40px">Pas de connexion internet. Réessaie dans un instant.</p>';throw e}
+fromHash();
+FB.au.onAuthStateChanged(FB.auth,async user=>{subs.forEach(f=>f());subs=[];if(msgSub)msgSub();msgSub=null;msgFor=null;ME=null;CONVS=[];cur=null;
+ if(!user){showLogin();return}
+ const {fs}=FB;
+ try{const [a,u]=await Promise.all([fs.getDoc(fs.doc(FB.db,'meta','admins')),fs.getDoc(fs.doc(FB.db,'users',user.uid))]);
+  MEU=u.exists()?u.data():{};
+  const ok=(a.exists()&&(a.data().uids||[]).includes(user.uid))||MEU.textos===true;
+  if(!ok){noAccess();return}}catch(e){console.error(e);noAccess();return}
+ ME=user.uid;$('login').hidden=true;$('app').hidden=false;$('me').textContent=(MEU.name||'?')[0].toUpperCase();
+ subs.push(fs.onSnapshot(fs.doc(FB.db,'users',ME),d=>{MEU=d.data()||{}}));
+ subs.push(fs.onSnapshot(fs.query(fs.collection(FB.db,'convs'),fs.orderBy('updatedAt','desc'),fs.limit(300)),sn=>{CONVS=sn.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.error(e);toast('Accès refusé aux textos')}));
+ if(window.__pending){const p=window.__pending;window.__pending=null;go(p)}else render();
+ pushUI();if(canPush()&&Notification.permission==='granted')saveToken().catch(console.error);
+});
+</script>
+</body>
+</html>
