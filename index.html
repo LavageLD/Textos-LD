@@ -171,7 +171,7 @@ function renderList(){const now=Date.now();
  const n=CONVS.filter(unread).length;document.title=n?`(${n}) Textos LD`:'Textos LD';
  try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}}
 function listenMsgs(){if(!cur||msgFor===cur)return;if(msgSub)msgSub();const id=cur;msgFor=id;MSGS=[];const {fs}=FB;
- msgSub=fs.onSnapshot(fs.query(fs.collection(FB.db,'convs',id,'msgs'),fs.orderBy('t','asc'),fs.limitToLast(300)),sn=>{if(msgFor!==id)return;MSGS=sn.docs.map(d=>d.data());renderConv()},e=>console.error(e))}
+ msgSub=fs.onSnapshot(fs.query(fs.collection(FB.db,'convs',id,'msgs'),fs.orderBy('t','asc'),fs.limitToLast(300)),sn=>{if(msgFor!==id)return;MSGS=sn.docs.map(d=>({id:d.id,...d.data()}));renderConv()},e=>console.error(e))}
 function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  if(!c){$('tn').textContent='';$('tav').textContent='';$('card').innerHTML='';$('sugg').innerHTML='';$('ok').hidden=true;$('undo').hidden=true;$('thread').innerHTML='<p class=empty>Choisis une conversation</p>';return}
  listenMsgs();
@@ -180,17 +180,23 @@ function renderConv(){const c=curConv();$('app').classList.toggle('open',!!c);
  $('card').innerHTML=`<a href="tel:${esc(c.phone)}">📞 ${esc(telF(c.phone))}</a>${c.email?`<a href="mailto:${esc(c.email)}">✉️ ${esc(c.email)}</a>`:''}${c.addr?`<a href="${maps}" target=_blank rel=noopener>📍 ${esc(c.addr)}</a>`:''}${/^https:\/\//.test(c.jobberUrl||'')?`<a href="${esc(c.jobberUrl)}" target=_blank rel=noopener>Fiche Jobber ›</a>`:''}${!c.name&&!c.email?'<span>Pas trouvé dans Jobber</span>':''}${c.optOut?'<span style="color:var(--late)">A répondu STOP : on peut plus lui écrire</span>':''}`;
  const th=$('thread'),atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<80;let h='',dd='';
  MSGS.forEach(m=>{const d=new Date(m.t),k=ymd(d);if(k!==dd){dd=k;h+=`<div class=day>${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</div>`}
-  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).map(x=>typeof x==='string'?{url:x,type:''}:x).filter(x=>/^https:\/\//.test(x.url||'')).map(x=>/^video/.test(x.type)?`<video src="${esc(x.url)}" controls playsinline preload=metadata></video>`:/^(image|)$/.test(x.type.split('/')[0])?`<a href="${esc(x.url)}" target=_blank rel=noopener><img src="${esc(x.url)}" alt="Photo du client" loading=lazy></a>`:`<a href="${esc(x.url)}" target=_blank rel=noopener>📎 Fichier joint</a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
+  h+=`<div class="b ${m.f==='us'?'us':'them'}">${(m.media||[]).map((x,i)=>({...(typeof x==='string'?{type:''}:x),url:mediaUrl(c.id,m.sid||m.id,i)})).map(x=>/^video/.test(x.type)?`<video src="${esc(x.url)}" controls playsinline preload=metadata></video>`:/^(image|)$/.test(x.type.split('/')[0])?`<a href="${esc(x.url)}" target=_blank rel=noopener><img src="${esc(x.url)}" alt="Photo du client" loading=lazy></a>`:`<a href="${esc(x.url)}" target=_blank rel=noopener>📎 Fichier joint</a>`).join('')}${esc(m.x||'')}</div><div class="meta${m.f==='us'?'':' l'}">${m.f==='us'?esc(m.byName||'')+' · ':''}${hm(m.t)}</div>`});
  if(q&&q.id===c.id)h+=`<div class="b us wait">${esc(q.text)}</div><div class=meta>Envoi…</div>`;
  if(!MSGS.length&&!(q&&q.id===c.id))h='<p class=empty>Écris le premier message en bas.</p>';
  th.innerHTML=h;if(atEnd||th.dataset.id!==c.id){th.scrollTop=th.scrollHeight;th.dataset.id=c.id}
  $('undo').hidden=!(q&&q.id===c.id);
  const waiting=c.last&&c.last.f==='them'&&!c.optOut,sg=waiting?(c.sugg||[]):[];
- $('sugg').innerHTML=waiting?`<p>${sg.length?'Réponses suggérées : touche pour envoyer':'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+sg.map((x,i)=>`<button class=sg data-i="${i}"><b>${i+1}</b>${esc(x)}</button>`).join(''):'';
+ $('sugg').innerHTML=waiting?`<p>${sg.length?'Réponses suggérées : touche pour envoyer':c.suggErr?'Suggestions pas dispo : '+esc(c.suggErr):'Suggestions en préparation…'}<button data-re>↻ Autres</button></p>`+sg.map((x,i)=>`<button class=sg data-i="${i}"><b>${i+1}</b>${esc(x)}</button>`).join(''):'';
  seen(c)}
 function render(){renderList();renderConv()}
 function seen(c){if(!c||!unread(c)||document.hidden)return;FB.fs.updateDoc(FB.fs.doc(FB.db,'convs',c.id),{['seen.'+ME]:Date.now()}).catch(console.error)}
 function go(id){cur=id;if(msgFor!==id){if(msgSub)msgSub();msgSub=null;msgFor=null;MSGS=[]}$('msg').value='';$('msg').oninput();render()}
+
+/* ---- photos et vidéos : via le serveur, avec le jeton de connexion ---- */
+let TOK='';const MEDIA='https://northamerica-northeast1-agenda-ld-bfbd3.cloudfunctions.net/smsMedia';
+const mediaUrl=(c,m,i)=>MEDIA+'?'+new URLSearchParams({c,m,i,t:TOK});
+async function refreshTok(){try{if(FB&&FB.auth.currentUser){const t=await FB.auth.currentUser.getIdToken();if(t!==TOK){TOK=t;renderConv()}}}catch(e){console.error(e)}}
+setInterval(refreshTok,20*60000);
 
 /* ---- envoi avec 5 s pour annuler ---- */
 async function fn(n,data){if(!FN){const m=await import(base+'functions.js');FN={m,f:m.getFunctions(FB.app,'northamerica-northeast1')}}return (await FN.m.httpsCallable(FN.f,n)(data)).data}
@@ -257,7 +263,7 @@ FB.au.onAuthStateChanged(FB.auth,async user=>{subs.forEach(f=>f());subs=[];if(ms
   MEU=u.exists()?u.data():{};
   const ok=(a.exists()&&(a.data().uids||[]).includes(user.uid))||MEU.textos===true;
   if(!ok){noAccess();return}}catch(e){console.error(e);noAccess();return}
- ME=user.uid;$('login').hidden=true;$('app').hidden=false;$('me').textContent=(MEU.name||'?')[0].toUpperCase();
+ ME=user.uid;await refreshTok();$('login').hidden=true;$('app').hidden=false;$('me').textContent=(MEU.name||'?')[0].toUpperCase();
  subs.push(fs.onSnapshot(fs.doc(FB.db,'users',ME),d=>{MEU=d.data()||{}}));
  subs.push(fs.onSnapshot(fs.query(fs.collection(FB.db,'convs'),fs.orderBy('updatedAt','desc'),fs.limit(300)),sn=>{CONVS=sn.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.error(e);toast('Accès refusé aux textos')}));
  if(window.__pending){const p=window.__pending;window.__pending=null;go(p)}else render();
